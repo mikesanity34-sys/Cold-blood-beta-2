@@ -1,0 +1,50 @@
+name: Build Cold Blood Beta 2 APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get this repo
+        uses: actions/checkout@v4
+        with:
+          path: mod
+
+      - name: Get the Spirit SDK
+        uses: actions/checkout@v4
+        with:
+          repository: FWGS/hlsdk-portable
+          ref: sohl1.2
+          submodules: recursive
+          path: sdk
+
+      - name: Extract the zip over the SDK
+        run: unzip -o mod/coldblood-beta2-files.zip -d sdk
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install NDK and CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;26.1.10909125" "cmake;3.22.1"
+
+      - name: Build APK
+        working-directory: sdk/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: coldblood-beta2-apk
+          path: sdk/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
